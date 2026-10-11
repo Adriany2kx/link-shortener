@@ -508,7 +508,7 @@ export function App() {
                   aria-invalid={!!formError}
                 />
                 <span id="url-help" className="field-help">
-                  HTTP or HTTPS. The destination stays fixed after creation.
+                  {publicDemo ? "HTTPS only. The destination stays fixed after creation." : "HTTP or HTTPS. The destination stays fixed after creation."}
                 </span>
               </div>
 
@@ -527,7 +527,7 @@ export function App() {
                   onChange={(event) => setExpiry(event.target.value)}
                 />
                 <span className="field-help">
-                  Your local time; stored in UTC.
+                  {publicDemo ? "Choose a time within 24 hours. Your local time; stored in UTC." : "Your local time; stored in UTC."}
                 </span>
               </details>
               {formError && (
@@ -561,9 +561,9 @@ export function App() {
                 Copy link
               </button>
             </div>
-            <a className="manage-link" href="#links">
+            {!publicDemo && <a className="manage-link" href="#links">
               View saved links
-            </a>
+            </a>}
           </section>
         )}
         {data && !loading && !error && (

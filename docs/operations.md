@@ -25,6 +25,6 @@ Compare restored links, migration history, and daily aggregates, then exercise a
 
 ## Deployment boundary
 
-This version has no authentication and is approved for local use only. Keep API, frontend, and database ports on loopback. Docker sets BIND_HOST=0.0.0.0 only inside its container and publishes the host port on 127.0.0.1. Local Host/Origin/header checks are not an authentication scheme for a public server.
+Local mode has no authentication. Keep the API and database host ports on loopback. Docker sets BIND_HOST=0.0.0.0 inside its container and publishes the host port on 127.0.0.1. The AWS public demo uses Caddy's restricted routes, explicit public-demo mode and creation quotas. Operator access uses SSH; local Host/Origin/header checks alone are not authentication.
 
-A public portfolio demo, remote load generator, tunnel, or AWS deployment needs a new access model and isolated data decision. There is no verified cloud deployment, autoscaling, durable queue, or capacity measurement. Docker Desktop previously failed during inference-service startup; native PostgreSQL supplies the tested local runtime. Container execution and the isolated backup-recovery drill passed in Linux CI. See aws.md for private operator deployment; public access remains disabled.
+The AWS deployment has its own database and fresh secrets. Public HTTPS, creation, redirect and blocked management routes have been verified. No autoscaling, durable queue or capacity measurement is claimed. Container execution and the isolated backup-recovery drill passed in Linux CI. See aws.md for deployment and private operator access.

@@ -2,6 +2,8 @@
 
 The application uses Terraform-managed EC2 in Stockholm (`eu-north-1`). The project account permits deployment in this selected region. It remains on the Free plan; usage consumes available credits and is not permanently free.
 
+Live demo: https://shortener.13-49-44-57.sslip.io. Verified on 11 October 2026: valid HTTPS, Chromium link creation (201), redirect (302), public management/analytics/metrics/health/deletion blocked (403), and no browser JavaScript errors. The public image shows only Home. API tests: 29 passed; browser suite: 5 passed, one optional local integration check skipped; Terraform tests: 3 passed. The deployed revision passed GitHub CI.
+
 ## Infrastructure
 
 - Ubuntu 24.04, `t3.micro` (AWS reports Free-tier eligible), encrypted 16 GB gp3 disk and 2 GB swap.

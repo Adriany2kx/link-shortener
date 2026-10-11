@@ -2,6 +2,8 @@
 
 A portfolio project for creating short links and understanding their activity. Local development offers one complete workspace without login. The AWS public demo exposes limited creation and redirects; management and analytics stay private through SSH.
 
+[Open the live demo](https://shortener.13-49-44-57.sslip.io). Demo destinations are restricted and links expire within 24 hours.
+
 The interface uses a restrained black-and-white palette, self-hosted IBM Plex Sans, clear forms, and accessible chart/table alternatives. Home, Links, and Analytics are separate views. The landing page focuses on creating and copying a short link. All displayed data comes from the local PostgreSQL database; there are no invented live metrics.
 
 ## Architecture and AWS hosting plan
@@ -106,7 +108,7 @@ sequenceDiagram
 
 The default API and frontend listeners bind to 127.0.0.1. API requests reject non-local Host headers and unexpected browser origins. Writes require `X-Workspace-Request: 1` to block ordinary cross-origin form submissions. There is no CORS grant, authentication token, or client-side secret. These are local-service protections, not authentication for a public server.
 
-Docker explicitly binds the API inside its container to 0.0.0.0, while publishing the host port only on 127.0.0.1. Do not publish it on all network interfaces or expose this unauthenticated workspace through a tunnel. Public deployment and remote traffic generation need a separate access decision.
+Docker explicitly binds the API inside its container to 0.0.0.0, while publishing the host port only on 127.0.0.1. The public deployment uses Caddy's restricted routes and explicit public-demo mode. Operator management uses authenticated SSH forwarding; never share the full workspace through a public tunnel.
 
 The migration consolidates old link ownership into one workspace and preserves link IDs, codes, and analytics. The legacy User table remains as an internal quota record; it is not an account system. Former admin and `/api/me` routes are removed.
 
@@ -144,7 +146,7 @@ Details and daily visitor hashes are kept for 90 UTC days; aggregate counts and 
 | GET | `/api/analytics/export` | Daily CSV |
 | GET | `/api/metrics` | Per-process operational counters |
 
-Every endpoint is local and unauthenticated. POST and DELETE require the workspace header. Creation allows ten links per minute and 100 active links for the single workspace. HTTP/HTTPS destinations must have no embedded credentials or raw control characters. Bodies are limited to 8 KiB. List parameters: limit 1-100, offset 0-100000. Analytics: `from=YYYY-MM-DD&to=YYYY-MM-DD`.
+Local development endpoints are unauthenticated. Public deployment exposes only creation and redirects; management endpoints are blocked. POST and DELETE require the workspace header, which is not authentication. Local creation allows ten links per minute and 100 active links; public mode adds the limits documented in [AWS operations](docs/aws.md). Destinations must have no embedded credentials or raw control characters. Bodies are limited to 8 KiB. List parameters: limit 1-100, offset 0-100000. Analytics: `from=YYYY-MM-DD&to=YYYY-MM-DD`.
 
 ## Verification
 
