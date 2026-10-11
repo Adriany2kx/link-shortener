@@ -169,6 +169,12 @@ To include the real integration browser check, run the local API, set `$env:LIVE
 
 Automated axe checks target WCAG 2.2 AA, supplemented by keyboard, responsive, focus, and visual checks. Passing these checks does not certify full WCAG conformance; assistive-technology testing remains a separate step.
 
+## Load testing and future plans
+
+The companion Python traffic CLI runs separately from this server. See [integration and API contract](docs/load-testing.md) and [future scaling experiments](docs/scaling.md) for workload definitions and the proposed 100, 1,000 and 10,000 concurrent-user levels. No capacity claim is made for those levels yet. Caching, separate analytics workers, replicas and eventual sharding will be evaluated against measured bottlenecks.
+
+Capacity tests use an isolated lab or reviewed test deployment. The public portfolio's protective limits make it unsuitable for saturation testing; quota rejection is reported separately from server overload.
+
 ## DevOps local lab
 
 See [the local lab runbook](docs/local-lab.md) for Terraform provisioning, health monitoring, a controlled outage, backup restoration and evidence. The initial [Linux CI run](https://github.com/Adriany2kx/link-shortener/actions/runs/38101835728) passed both application checks and the recovery drill. See [operations](docs/operations.md) for logging and backup details.
