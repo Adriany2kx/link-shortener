@@ -15,3 +15,5 @@ playwright-report/
 *.tfstate.*
 *.tfplan
 __pycache__/
+*.tfvars
+*.tfvars.json

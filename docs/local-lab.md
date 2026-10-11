@@ -36,6 +36,6 @@ Local cost: no cloud charges; laptop resources and electricity only. This is a s
 
 ## Evidence and current limits
 
-Terraform initialization and schema validation passed locally with Terraform 1.16.5 and Docker provider 3.9.0. Monitor transition tests pass. Docker Desktop currently fails startup on inaccessible stale Unix sockets; a complete apply/drill has not run. Hosted CI has not run: this directory has no Git repository and GitHub CLI authentication needs repair. Cloud work is deferred by user preference.
+Terraform initialization and schema validation passed locally with Terraform 1.16.5 and Docker provider 3.9.0. Monitor transition tests pass. Docker Desktop currently fails startup on inaccessible stale Unix sockets; a complete apply/drill has not run. The initial Linux GitHub Actions run passed application checks and the full Terraform provision/outage/restart/restore/destroy drill. AWS host provisioning is documented separately in aws.md; no AWS resources have been applied.
 
 Reference: [Terraform Docker provider](https://registry.terraform.io/providers/kreuzwerker/docker/latest/docs).

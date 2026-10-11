@@ -17,6 +17,8 @@ The production image includes the compiled React interface and Express API. Post
 
 ## Proposed AWS portfolio deployment
 
+Terraform currently provisions the Lightsail host, static IP, Docker bootstrap and operator-only SSH firewall. The public HTTPS proxy, registry release flow and S3 backups below are the target design; they are not provisioned yet. See [the AWS runbook](aws.md) for the current private deployment procedure.
+
 ```mermaid
 flowchart TB
     Visitors[Visitors] --> DNS[Domain DNS]

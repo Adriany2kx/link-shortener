@@ -6,7 +6,7 @@ The interface uses a restrained black-and-white palette, self-hosted IBM Plex Sa
 
 ## Architecture and AWS hosting plan
 
-See [application and proposed AWS diagrams](docs/architecture.md), including the starting $7/month Lightsail option, cost-saving choices, and public-deployment prerequisites. The AWS diagram is a plan; this application is currently local-only.
+See [architecture diagrams](docs/architecture.md) and [AWS provisioning and deployment](docs/aws.md). Terraform provisions a Lightsail host with private operator access. Public website access remains disabled pending public-route protections.
 
 ## Run locally
 
@@ -50,7 +50,7 @@ npm run build
 npm run dev:api
 ```
 
-Open **http://127.0.0.1:3000**. With a working Docker engine, `docker compose up --build -d --wait` builds and serves both layers at localhost:3000 and keeps PostgreSQL in a persistent volume. Docker image execution has not been verified in this environment.
+Open **http://127.0.0.1:3000**. With a working Docker engine, `docker compose up --build -d --wait` builds and serves both layers at localhost:3000 and keeps PostgreSQL in a persistent volume. Docker build and isolated container execution pass in Linux CI.
 
 ## Three simple views
 
@@ -108,7 +108,7 @@ The default API and frontend listeners bind to 127.0.0.1. API requests reject no
 
 Docker explicitly binds the API inside its container to 0.0.0.0, while publishing the host port only on 127.0.0.1. Do not publish it on all network interfaces or expose this unauthenticated workspace through a tunnel. Public deployment and remote traffic generation need a separate access decision.
 
-The migration consolidates old link ownership into one workspace and preserves link IDs, codes, and analytics. The legacy User table remains as an internal quota record; it is not an account system. Former admin and `/api/me` routes are removed. See [ADR-0004](docs/adr/0004-local-single-workspace.md).
+The migration consolidates old link ownership into one workspace and preserves link IDs, codes, and analytics. The legacy User table remains as an internal quota record; it is not an account system. Former admin and `/api/me` routes are removed.
 
 ## Turning events into analysis
 
@@ -167,13 +167,6 @@ To include the real integration browser check, run the local API, set `$env:LIVE
 
 Automated axe checks target WCAG 2.2 AA, supplemented by keyboard, responsive, focus, and visual checks. Passing these checks does not certify full WCAG conformance; assistive-technology testing remains a separate step.
 
-[Verification record](docs/verification.md) · [Frontend plan](docs/frontend-plan.md) · [Traffic-tool handoff](docs/traffic-tools-handoff.md) · [Operations](docs/operations.md)
-
-The original PLAN.md is a historical SaaS proposal, not the current scope. The README walkthrough style was informed by [Arjay's System Evolution](https://www.arjaythedev.com/scale), using original diagrams and explanations for this project.
-
-Motion is limited to brief result/dialog fades and control colour transitions, with reduced-motion support. See [motion notes](docs/motion.md) for the Magic UI MCP reference.
-
-
 ## DevOps local lab
 
-See [the local lab runbook](docs/local-lab.md) for Terraform provisioning, health monitoring, a controlled outage, backup restoration and evidence. Paid cloud resources are deferred. Local Docker execution and hosted CI remain unverified while Docker startup and GitHub setup are unavailable.
+See [the local lab runbook](docs/local-lab.md) for Terraform provisioning, health monitoring, a controlled outage, backup restoration and evidence. The initial [Linux CI run](https://github.com/Adriany2kx/link-shortener/actions/runs/38101835728) passed both application checks and the recovery drill. See [operations](docs/operations.md) for logging and backup details.

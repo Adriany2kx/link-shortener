@@ -1,0 +1,2 @@
+operator_cidr = "203.0.113.1/32"
+ssh_public_key = "ssh-ed25519 REPLACE_WITH_YOUR_PUBLIC_KEY"

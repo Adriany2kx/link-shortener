@@ -5,6 +5,18 @@ on:
 permissions:
   contents: read
 jobs:
+  aws-infrastructure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.5
+      - run: terraform -chdir=infra/aws init -input=false
+      - run: terraform -chdir=infra/aws fmt -check -recursive
+      - run: terraform -chdir=infra/aws validate
+      - run: bash -n infra/aws/bootstrap.sh
+      - run: terraform -chdir=infra/aws test
   backend:
     runs-on: ubuntu-latest
     services:

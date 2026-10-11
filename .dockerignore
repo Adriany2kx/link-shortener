@@ -11,3 +11,9 @@ coverage
 test-results
 **/test-results
 playwright-report
+**/.terraform
+**/*.tfstate*
+**/*.tfplan
+**/*.tfvars
+**/*.tfvars.json
+**/*.pem
