@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+coverage/
+*.pem
+*.log
+backups/
+.local/
+test-results/
+playwright-report/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+__pycache__/

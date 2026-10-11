@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+model User {
+  id String @id
+  suspended Boolean @default(false)
+  createdAt DateTime @default(now())
+  windowStart DateTime @default(now())
+  creations Int @default(0)
+  links Link[]
+}
+model Link {
+  id String @id @default(uuid())
+  slug String @unique
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id])
+  originalUrl String
+  expiresAt DateTime?
+  deletedAt DateTime?
+  disabled Boolean @default(false)
+  createdAt DateTime @default(now())
+  events RedirectEvent[]
+  visitors DailyVisitor[]
+  stats DailyStat[]
+  @@index([ownerId, createdAt])
+}
+model RedirectEvent {
+  id String @id @default(uuid())
+  linkId String
+  link Link @relation(fields: [linkId], references: [id])
+  timestamp DateTime @default(now())
+  country String
+  device String
+  browser String
+  referrer String
+  hasCookie Boolean
+  @@index([timestamp])
+  @@index([linkId, timestamp])
+}
+model DailyVisitor {
+  linkId String
+  link Link @relation(fields: [linkId], references: [id])
+  day DateTime @db.Date
+  hash String
+  @@id([linkId, day, hash])
+  @@index([day])
+}
+model DailyStat {
+  linkId String
+  link Link @relation(fields: [linkId], references: [id])
+  day DateTime @db.Date
+  dimension String
+  value String
+  redirects Int @default(0)
+  cookieRedirects Int @default(0)
+  uniqueBrowsers Int @default(0)
+  @@id([linkId, day, dimension, value])
+  @@index([day, dimension])
+}
+model AdminAction {
+  id String @id @default(uuid())
+  actorId String
+  targetId String
+  action String
+  enabled Boolean
+  createdAt DateTime @default(now())
+}

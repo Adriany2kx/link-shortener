@@ -1,0 +1,60 @@
+name: Project checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: shortener
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: shortener_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U shortener -d shortener_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://shortener:test-only-password@localhost:5432/shortener_test
+      TEST_DATABASE_URL: postgresql://shortener:test-only-password@localhost:5432/shortener_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm exec -w apps/api -- prisma migrate deploy
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm exec -w apps/web -- playwright install --with-deps chromium
+      - run: npm run test:web
+      - run: npm run build
+      - run: npm audit --audit-level=moderate
+      - run: docker build -t shortener:ci .
+  local-lab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.5
+      - run: python3 -m unittest discover -s ops/tests -v
+      - run: terraform -chdir=infra/local init -input=false
+      - run: terraform -chdir=infra/local fmt -check
+      - run: terraform -chdir=infra/local validate
+      - run: terraform -chdir=infra/local plan -out=lab.tfplan
+      - run: terraform -chdir=infra/local apply -input=false lab.tfplan
+      - run: python3 ops/drill.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-lab-evidence
+          path: .local/lab/
+      - run: terraform -chdir=infra/local destroy -auto-approve -input=false
+        if: always()

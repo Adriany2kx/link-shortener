@@ -1,0 +1,35 @@
+{
+  "name": "@shortener/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "analytics:retain": "tsx src/retain.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "6.12.0",
+    "cookie": "^1.1.1",
+    "express": "^5.3.0",
+    "fast-geoip": "^1.1.88",
+    "prisma": "6.12.0",
+    "ua-parser-js": "^1.0.41",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.5",
+    "@types/supertest": "^7.2.1",
+    "@types/ua-parser-js": "^0.7.39",
+    "supertest": "^7.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "link-shortener",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test -w apps/api",
+    "db:generate": "npm run db:generate -w apps/api",
+    "db:migrate": "node --env-file=.env node_modules/prisma/build/index.js migrate deploy --schema=apps/api/prisma/schema.prisma",
+    "analytics:retain": "node --env-file=.env --import tsx apps/api/src/retain.ts",
+    "seed:demo": "node --env-file=.env --import tsx apps/api/src/seed-demo.ts",
+    "dev:api": "node --env-file=.env --watch --import tsx apps/api/src/index.ts",
+    "dev:web": "npm run dev -w apps/web",
+    "test:web": "npm run test -w apps/web",
+    "db:local": "node --env-file=.env scripts/local-db.mjs"
+  },
+  "devDependencies": {
+    "embedded-postgres": "^18.4.0-beta.17"
+  }
+}
