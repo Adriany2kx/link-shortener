@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shortener workload illustration</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;background:#fafafa;color:#181818;margin:0}main{max-width:1050px;margin:40px auto;padding:24px}h1{font-size:32px;line-height:1.2}button,input{font:inherit}button{background:white;color:#181818;border:1px solid #aaa;border-radius:6px;padding:10px 20px;cursor:pointer}button[aria-pressed=true]{background:#181818;color:white}button:focus-visible,input:focus-visible{outline:3px solid #2459b8;outline-offset:4px}.controls{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}.metrics{display:flex;gap:30px;flex-wrap:wrap;border-block:1px solid #ddd;padding:20px 0}.metrics strong{display:block;font-size:30px}.muted{color:#555}img{display:block;width:100%;margin:24px 0;background:white}input{width:250px;max-width:90%}a{color:#2459b8}
+</style>
+<main>
+<p class="muted">Workload illustration · no traffic is sent</p>
+<h1>More users. Which work can a cache avoid?</h1>
+<p>Choose concurrent HTTP users. Assume one redirect every five seconds, ignoring response time. These are arithmetic examples, not measured capacity or predicted latency.</p>
+<div class="controls" aria-label="Concurrent users">
+<button data-users="100" aria-pressed="true">100 users</button><button data-users="1000" aria-pressed="false">1,000 users</button><button data-users="10000" aria-pressed="false">10,000 users</button>
+</div>
+<label for="hit">Hypothetical Node-cache hit ratio: <output id="ratio" for="hit">0%</output></label><br>
+<input id="hit" type="range" min="0" max="95" step="5" value="0">
+<div class="metrics" aria-live="polite">
+<div><strong id="requests">20</strong>offered requests / second</div>
+<div><strong id="lookups">20</strong>database lookups / second</div>
+<div><strong id="events">20</strong>analytics events / second</div>
+</div>
+<p class="muted">Assumes every request reaches the app, one lookup on a miss and one event per issued redirect. Real quotas, errors, retries, recording loss and response time change this. Node caching reduces lookup work; analytics still needs processing.</p>
+<img id="diagram" src="diagrams/cache-experiments.svg" alt="Same-server baseline and caching experiments">
+<h2>Next measured experiment</h2><p id="next">Baseline the single host, then compare a bounded Node slug cache without changing analytics.</p>
+<p><a href="testing.md">k6 experiments</a> · <a href="improvements.md">Trade-offs and AWS improvements</a></p>
+</main>
+<script>
+let users=100;
+const input=document.getElementById('hit');
+function update(){
+ const hit=Number(input.value)/100,rate=users/5;
+ document.getElementById('ratio').textContent=input.value+'%';
+ document.getElementById('requests').textContent=rate.toLocaleString();
+ document.getElementById('lookups').textContent=(rate*(1-hit)).toLocaleString(undefined,{maximumFractionDigits:1});
+ document.getElementById('events').textContent=rate.toLocaleString();
+ document.getElementById('diagram').src=users===100?'diagrams/cache-experiments.svg':users===1000?'diagrams/aws-split.svg':'diagrams/aws-scale.svg';
+ document.getElementById('diagram').alt=users===100?'Same-server caching experiments':users===1000?'Proposed separate database AWS experiment':'Proposed scaled AWS experiment';
+ document.getElementById('next').textContent=users===100?'Baseline the single host, then compare a bounded Node slug cache without changing analytics.':users===1000?'Keep the simple host if it passes. Split the database only if measured contention justifies the extra service and cost.':'Validate generator capacity first. Shared cache, multiple APIs and asynchronous analytics are candidates, not requirements or deployed resources.';
+ document.querySelectorAll('[data-users]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.users)===users)));
+}
+document.querySelectorAll('[data-users]').forEach(button=>button.addEventListener('click',()=>{users=Number(button.dataset.users);update();}));
+input.addEventListener('input',update);
+</script>
+</html>

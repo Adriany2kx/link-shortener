@@ -17,3 +17,4 @@ playwright-report/
 __pycache__/
 *.tfvars
 *.tfvars.json
+tests/load/results/

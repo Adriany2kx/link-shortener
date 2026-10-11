@@ -5,6 +5,17 @@ on:
 permissions:
   contents: read
 jobs:
+  k6-scenario:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '2.3.0'
+      - run: node tests/load/verify.cjs
   aws-infrastructure:
     runs-on: ubuntu-latest
     steps:
@@ -56,12 +67,17 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.16.5
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '2.3.0'
       - run: python3 -m unittest discover -s ops/tests -v
       - run: terraform -chdir=infra/local init -input=false
       - run: terraform -chdir=infra/local fmt -check
       - run: terraform -chdir=infra/local validate
       - run: terraform -chdir=infra/local plan -out=lab.tfplan
       - run: terraform -chdir=infra/local apply -input=false lab.tfplan
+      - run: mkdir -p .local/lab
+      - run: k6 run --summary-export .local/lab/k6-smoke.json -e STAGES=1,1,0 -e STAGE_SECONDS=1 tests/load/redirects.js
       - run: python3 ops/drill.py
       - uses: actions/upload-artifact@v4
         if: always()
