@@ -30,6 +30,7 @@ export async function createLink(
   ownerId: string,
   input: z.output<typeof linkInput>,
   generateCode = () => randomBytes(8).toString("base64url"),
+  publicDemo = false,
 ) {
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
@@ -41,6 +42,10 @@ export async function createLink(
           });
 
           const now = new Date();
+          if (publicDemo && await tx.link.count({ where: { ownerId, createdAt: { gte: new Date(now.getTime() - 86400000) } } }) >= 100)
+            throw new HttpError(429, "DEMO_QUOTA", "Demo limit: 100 links per 24 hours. Try later.");
+          if (publicDemo && await tx.link.count({ where: { ownerId } }) >= 1000)
+            throw new HttpError(429, "DEMO_QUOTA", "Demo storage limit reached.");
           if (input.expiresAt && input.expiresAt <= now)
             throw new HttpError(
               400,

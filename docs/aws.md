@@ -1,84 +1,64 @@
-# AWS provisioning and deployment
+# AWS deployment
 
-Terraform under `infra/aws` creates one Ubuntu 24.04 Lightsail instance in London, imports your public SSH key, attaches a static IPv4 address, and restricts SSH to your IPv4 /32. Bootstrap installs Docker and Compose, enables the daemon and bounds container logs. Application ports are closed. No database or application credentials are embedded in Terraform.
+The application uses Terraform-managed EC2 in Stockholm (`eu-north-1`). The project account permits deployment in this selected region. It remains on the Free plan; usage consumes available credits and is not permanently free.
 
-The selected `micro_3_0` bundle is $7/month before tax, confirmed with the Lightsail API on 11 October 2026. This is the proposed starting size, not an approved monthly spending limit. No resources have been applied. Domain registration, snapshots, off-host backups and excess transfer would add costs; none are provisioned here. Use a non-root AWS profile before applying.
+## Infrastructure
 
-## Validate without creating resources
+- Ubuntu 24.04, `t3.micro` (AWS reports Free-tier eligible), encrypted 16 GB gp3 disk and 2 GB swap.
+- Standard CPU credits prevent surplus CPU-credit billing; sustained load can throttle.
+- Existing default VPC/subnet, public IPv4, no NAT gateway, load balancer, managed database or Elastic IP.
+- SSH restricted to the operator IPv4 /32. Only HTTP/HTTPS are opened for the public website; API and PostgreSQL bind to loopback on the host.
+- IMDSv2 required. No application AWS credentials or instance role. Bootstrap contains no secrets.
+
+## Terraform
 
 ```powershell
+$env:AWS_PROFILE = 'aws-project'
 terraform -chdir=infra/aws init
 terraform -chdir=infra/aws fmt -check -recursive
 terraform -chdir=infra/aws validate
 terraform -chdir=infra/aws test
-```
-
-The tests mock AWS and check that only operator SSH is allowed. They do not prove bootstrap, deployment or AWS availability.
-
-## Review a real plan
-
-Copy `infra/aws/terraform.tfvars.example` to `infra/aws/terraform.tfvars`. Replace the IP with your public IPv4 /32 and provide an existing OpenSSH public key. Keep the corresponding private key outside this repository. State, plans and personal variable files are ignored; preserve state securely so Terraform can track and remove the infrastructure.
-
-```powershell
-$env:AWS_PROFILE = 'your-non-root-profile'
 terraform -chdir=infra/aws plan -out=aws.tfplan
-# Only after reviewing costs and the exact plan:
 terraform -chdir=infra/aws apply aws.tfplan
 terraform -chdir=infra/aws output -raw public_ip
 ```
 
-Check `/var/log/cloud-init-output.log` on the server for successful bootstrap. Update `operator_cidr` and apply again if your public IP changes. Terraform validation does not execute the bootstrap script.
+Copy `terraform.tfvars.example` to an ignored variable file and provide your IPv4 /32 and SSH public key. `public_web` defaults to false; enable it only after the protected app and Caddy are running. State, saved plans, secrets and deployment keys remain ignored. Preserve state securely: it is required for teardown.
 
-## Deploy privately
+## Release
 
-Build the image on a machine with a working Docker engine, not on the small AWS instance. Create a release directory containing `compose.yaml`, a Docker override and a new server-specific `.env`. Never copy a database directory or your development `.env` to AWS.
-
-```powershell
-docker build --platform linux/amd64 -t shortener:release .
-New-Item -ItemType Directory -Force backups
-docker save -o backups/shortener-image.tar shortener:release
-```
-
-Create `compose.release.yaml` in the release directory:
-
-```yaml
-services:
-  api:
-    image: shortener:release
-```
-
-Use the variables in `.env.example`, fresh random password/cookie values, matching DATABASE_URL and POSTGRES_PASSWORD, and local origins `http://127.0.0.1:3000`. Upload the image and release files with `scp` using your SSH key to `/opt/shortener` on the Terraform output IP. On the server:
+Build with `docker build --build-arg VITE_PUBLIC_DEMO=true -t shortener:release .`. Prefer building outside EC2; the initial deployment can build on the host using swap. Upload only source/release files and a fresh `.env`, never development databases or existing local secrets. Keep `.env` mode 600. Set `DEMO_HOST` to the HTTPS hostname, `PUBLIC_DEMO=true`, and fresh matching database/password and cookie-secret values from `.env.example`.
 
 ```bash
 cd /opt/shortener
-chmod 600 .env
-sudo docker load -i shortener-image.tar
-sudo docker compose -f compose.yaml -f compose.release.yaml up --no-build -d --wait db api
+sudo docker compose -f compose.yaml -f deploy/compose.public.yaml up --no-build -d --wait db api proxy
 curl --fail http://127.0.0.1:3000/health
 ```
 
-For operator-only testing, forward local port 3000 over SSH; stop your local app first if it uses that port:
+Caddy issues and renews TLS certificates. The temporary hostname uses sslip.io DNS, so it depends on a third-party DNS service. An ordinary domain can replace it later. The EC2 public IP changes after stop/start; update `DEMO_HOST`, origins and certificate configuration when that happens.
+
+## Public access controls
+
+Public visitors see only Home and can create links and follow redirects. Caddy admits only GET/HEAD for `/`, `/assets/*`, `/r/*` and POST `/api/links`. It overwrites Host and visitor-IP headers. The API also rejects management routes for the public hostname. Database/API ports remain unpublished to the internet.
+
+Limits: 3 creation attempts per IP/hour; 120 public requests per minute globally; 10 successful creations per minute, 100 creations per rolling 24 hours, 100 active links and 1,000 retained links. Public creations require HTTPS destinations on example.org, example.com, github.com, en.wikipedia.org or docs.aws.amazon.com and expire within 24 hours. Per-IP/request limits are process-local and reset on restart; quotas persist in PostgreSQL. Shared IPs share a limit. These controls contain demo usage but are not a guarantee against malicious content on an allowed domain or network charges.
+
+For private management, use SSH port forwarding to loopback port 3000. Use a local frontend build without VITE_PUBLIC_DEMO to access the complete interface, or call private API routes through the authenticated tunnel. The public image deliberately hides management navigation.
 
 ```bash
 ssh -i /path/to/private-key -N -L 127.0.0.1:3000:127.0.0.1:3000 ubuntu@SERVER_IP
 ```
 
-Open http://127.0.0.1:3000. This authenticated operator tunnel is private access, not a public demo. Never publish the app/database ports directly or share this tunnel.
+## Cost, recovery and teardown
 
-## Public portfolio release gate
+Compute, EBS, public IPv4 and transfer consume credits. No purchased domain or off-host backup service is provisioned. Check credit balance with `aws freetier get-account-plan-state --profile aws-project`. Do not upgrade billing automatically. The Free plan expires on 11 April 2027 for the current account; available credits can run out sooner.
 
-Before opening HTTPS, implement public HTTPS-origin support, bounded public creation, mandatory short expiry, destination restrictions, and an operator-only boundary for listing/deletion/analytics/metrics. Add TLS termination and a domain, then update the Terraform firewall and architecture together. The current request header is not authentication. Public release remains pending these changes and cost agreement.
-
-## Recovery and teardown
-
-Use the [operations backup procedure](operations.md) before releases; store backups off-host before treating the host as durable. Replacing or destroying the instance loses its local database volume. For now, do not store irreplaceable data there. Keep prior image releases for rollback; database migrations need their own recovery plan.
+The initial host is a single point of failure. Container logs rotate at 10 MB x 3 files. Save logical PostgreSQL backups outside the host using the [operations procedure](operations.md). Destroying the instance destroys its database disk; back up and verify any data first. The isolated [local drill](local-lab.md) demonstrates restoration; it is not a production recovery test.
 
 ```powershell
 terraform -chdir=infra/aws plan -destroy
-# Destructive: first export and verify any data you need.
+# After exporting and checking required data:
 terraform -chdir=infra/aws destroy
 ```
 
-Stopping an instance is not a reliable way to stop Lightsail billing. Destroy the resources when finished, after preserving data. This is a single-host demonstration with no high availability.
-
-References: [Lightsail billing](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-frequently-asked-questions-faq-billing-and-account-management.html), [Terraform Lightsail firewall](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lightsail_instance_public_ports).
+Stopping the instance leaves billable disk storage. Destroying the managed resources removes the instance, disk, security group and SSH-key registration. Keep an eye on usage even while credits cover it.

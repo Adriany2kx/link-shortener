@@ -13,6 +13,19 @@ const config = {
   bindHost: "127.0.0.1",
 };
 const { app } = createApp({ db, config });
+describe("public demo boundary", () => {
+  const { app: demo } = createApp({ db, config: { ...config, publicDemo: true, publicBaseUrl: "https://demo.example", webOrigin: "https://demo.example" } });
+  it("keeps management private even with the workspace header", async () => {
+    for (const path of ["/api/links", "/api/analytics", "/api/metrics", "/health"])
+      expect((await request(demo).get(path).set("Host", "demo.example").set("X-Workspace-Request", "1")).status).toBe(403);
+    expect((await request(demo).delete("/api/links/id").set("Host", "demo.example").set("X-Workspace-Request", "1")).status).toBe(403);
+  });
+  it("limits creation attempts without accessing storage", async () => {
+    for (let attempt = 0; attempt < 3; attempt++)
+      expect((await request(demo).post("/api/links").set("Host", "demo.example").set("X-Workspace-Request", "1").send({ originalUrl: "https://evil.example" })).status).toBe(400);
+    expect((await request(demo).post("/api/links").set("Host", "demo.example").set("X-Workspace-Request", "1").send({ originalUrl: "https://example.org" })).status).toBe(429);
+  });
+});
 describe("local workspace boundary", () => {
   it("rejects non-local Host headers before touching storage", async () => {
     expect(

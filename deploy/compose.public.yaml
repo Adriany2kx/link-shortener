@@ -1,0 +1,23 @@
+services:
+  api:
+    image: shortener:release
+    environment:
+      PUBLIC_DEMO: "true"
+      PUBLIC_BASE_URL: https://${DEMO_HOST:?Set DEMO_HOST}
+      WEB_ORIGIN: http://127.0.0.1:5173
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      DEMO_HOST: ${DEMO_HOST:?Set DEMO_HOST}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  caddy-data:
+  caddy-config:

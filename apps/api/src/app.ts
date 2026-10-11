@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import type { Config } from "./config.js";
 import { WORKSPACE_ID } from "./workspace.js";
+import { demoInput } from "./public-demo.js";
 import { HttpError, logError } from "./errors.js";
 import { createLink, ownedLink, linkInput } from "./links.js";
 import {
@@ -72,6 +73,10 @@ export function createApp({
   };
   app.disable("x-powered-by");
   app.set("trust proxy", false);
+  let requestWindow = Date.now();
+  let publicRequests = 0;
+  let creationWindow = Date.now();
+  const creationsByIp = new Map<string, number>();
   app.use((req, res, next) => {
     const requestId = randomUUID();
     const start = performance.now();
@@ -101,7 +106,23 @@ export function createApp({
     next();
   });
   app.use((req, _res, next) => {
-    if (!["localhost", "127.0.0.1", "[::1]"].includes(req.hostname))
+    const publicHost = config.publicDemo && req.hostname === new URL(config.publicBaseUrl).hostname;
+    if (publicHost) {
+      if (Date.now() - requestWindow >= 60000) { requestWindow = Date.now(); publicRequests = 0; }
+      if (++publicRequests > 120) throw new HttpError(429, "DEMO_TRAFFIC", "Demo traffic limit reached. Try in a minute.");
+      if (req.method === "POST" && req.path === "/api/links") {
+        if (Date.now() - creationWindow >= 3600000) { creationWindow = Date.now(); creationsByIp.clear(); }
+        const ip = req.get("x-real-ip") ?? req.ip ?? "unknown";
+        const count = creationsByIp.get(ip) ?? 0;
+        if (count >= 3 || creationsByIp.size >= 500) throw new HttpError(429, "DEMO_TRAFFIC", "Demo limit: 3 creation attempts per hour.");
+        creationsByIp.set(ip, count + 1);
+      }
+    }
+    if (publicHost && req.path.startsWith("/api/") && !(req.method === "POST" && req.path === "/api/links"))
+      throw new HttpError(403, "PRIVATE_MANAGEMENT", "Management is private");
+    if (publicHost && req.path === "/health")
+      throw new HttpError(403, "PRIVATE_MANAGEMENT", "Management is private");
+    if (!publicHost && !["localhost", "127.0.0.1", "[::1]"].includes(req.hostname))
       throw new HttpError(403, "LOCAL_ONLY", "This workspace is local only");
     const origin = req.get("origin");
     if (origin && !allowedOrigins.has(origin))
@@ -193,7 +214,8 @@ export function createApp({
     res.status(302).set("Location", link.originalUrl).end();
   });
   app.post("/api/links", async (req, res) => {
-    const link = await createLink(db, WORKSPACE_ID, linkInput.parse(req.body));
+    const parsed = linkInput.parse(req.body);
+    const link = await createLink(db, WORKSPACE_ID, config.publicDemo ? demoInput(parsed) : parsed, undefined, config.publicDemo);
     res
       .status(201)
       .json({ ...link, shortUrl: `${config.publicBaseUrl}/r/${link.slug}` });

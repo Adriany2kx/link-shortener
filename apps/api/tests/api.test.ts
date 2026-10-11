@@ -40,6 +40,10 @@ afterAll(async () => {
   await db.$disconnect();
 });
 describe("single local workspace", () => {
+  it("enforces the daily public-demo quota transactionally", async () => {
+    await db.link.createMany({ data: Array.from({ length: 100 }, (_, i) => ({ ownerId: WORKSPACE_ID, slug: `demo-limit-${i}`, originalUrl: "https://example.org" })) });
+    await expect(createStoredLink(db, WORKSPACE_ID, { originalUrl: "https://example.org" }, undefined, true)).rejects.toMatchObject({ status: 429 });
+  });
   it("creates and lists links with no authentication, then redirects", async () => {
     const result = await create();
     expect(result.status).toBe(201);

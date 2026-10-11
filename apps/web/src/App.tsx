@@ -14,6 +14,7 @@ import {
 
 type View = "home" | "links" | "analytics";
 const views: View[] = ["home", "links", "analytics"];
+const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === "true";
 const titles = { home: "Home", links: "Links", analytics: "Analytics" };
 const format = new Intl.NumberFormat("en-GB");
 const date = (value: string) =>
@@ -37,6 +38,7 @@ const initialFrom = day(
   new Date(new Date(`${initialTo}T00:00:00Z`).getTime() - 30 * 86400000),
 );
 function currentView(): View {
+  if (publicDemo) return "home";
   const value = window.location.hash.slice(1);
   return value === "links" || value === "analytics" ? value : "home";
 }
@@ -395,7 +397,7 @@ export function App() {
           Shortener
         </a>
         <nav aria-label="Main navigation">
-          {views.map((item) => (
+          {views.filter((item) => !publicDemo || item === "home").map((item) => (
             <a
               key={item}
               href={`#${item}`}
@@ -418,7 +420,7 @@ export function App() {
             </h1>
             <p className="subtitle">
               {view === "home"
-                ? "Paste a URL to create a short link."
+                ? publicDemo ? "Try an HTTPS link from example.org, example.com, github.com, en.wikipedia.org or docs.aws.amazon.com. Links expire within 24 hours." : "Paste a URL to create a short link."
                 : view === "links"
                   ? "Manage your saved links."
                   : "Redirect activity and link statistics."}

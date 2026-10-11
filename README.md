@@ -1,12 +1,12 @@
 # Link Shortener
 
-A single-user, local-only portfolio project for creating short links and understanding their activity. Open the workspace directly: there is no login, registration, or administrator area in either the frontend or backend.
+A portfolio project for creating short links and understanding their activity. Local development offers one complete workspace without login. The AWS public demo exposes limited creation and redirects; management and analytics stay private through SSH.
 
 The interface uses a restrained black-and-white palette, self-hosted IBM Plex Sans, clear forms, and accessible chart/table alternatives. Home, Links, and Analytics are separate views. The landing page focuses on creating and copying a short link. All displayed data comes from the local PostgreSQL database; there are no invented live metrics.
 
 ## Architecture and AWS hosting plan
 
-See [architecture diagrams](docs/architecture.md) and [AWS provisioning and deployment](docs/aws.md). Terraform provisions a Lightsail host with private operator access. Public website access remains disabled pending public-route protections.
+See [architecture diagrams](docs/architecture.md) and [AWS provisioning and deployment](docs/aws.md). Terraform provisions EC2 in Stockholm, with encrypted storage and restricted SSH. Caddy serves HTTPS; PostgreSQL and the API stay private on the host.
 
 ## Run locally
 

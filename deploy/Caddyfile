@@ -1,0 +1,25 @@
+{$DEMO_HOST} {
+    @public {
+        method GET HEAD
+        path / /assets/* /r/*
+    }
+    @create {
+        method POST
+        path /api/links
+    }
+    handle @public {
+        reverse_proxy api:3000 {
+            header_up Host {$DEMO_HOST}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle @create {
+        reverse_proxy api:3000 {
+            header_up Host {$DEMO_HOST}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle {
+        respond "Management is private" 403
+    }
+}
