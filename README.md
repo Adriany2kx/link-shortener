@@ -1,8 +1,10 @@
 # Link Shortener
 
-[Live demo](https://shortener.13-49-44-57.sslip.io) · React / TypeScript / Express / PostgreSQL / Docker / Terraform
+[Live demo](https://links.adrian-nnaobi.com) · React / TypeScript / Express / PostgreSQL / Docker / Terraform
 
-Create short links, set expiration and analyse issued redirects. AWS exposes bounded public creation; management stays private through SSH.
+Create short links, set expiration and analyse issued redirects. The public demo only allows limited link creation; management stays private.
+
+Built and deployed on AWS with Terraform, Docker and Caddy. The live demo now runs on Vercel Functions with a Neon PostgreSQL database, so it costs nothing to keep online. Both use the same Express app; [`apps/api/src/vercel.ts`](apps/api/src/vercel.ts) is the Vercel entry point.
 
 ![Application flow](docs/diagrams/system.svg)
 

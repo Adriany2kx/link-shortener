@@ -18,3 +18,5 @@ __pycache__/
 *.tfvars
 *.tfvars.json
 tests/load/results/
+
+.vercel

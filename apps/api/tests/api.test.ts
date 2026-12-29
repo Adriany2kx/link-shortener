@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { beforeAll, beforeEach, afterAll, describe, expect, it } from "vitest";
+import express from "express";
+import { beforeAll, beforeEach, afterAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { PrismaClient } from "@prisma/client";
 import { createApp } from "../src/app.js";
@@ -320,5 +321,20 @@ describe("preservation migration", () => {
       (await request(app).get(`/api/links/${old.id}/stats`)).body.totals
         .redirects,
     ).toBe(1);
+  });
+});
+
+describe("Vercel entry point", () => {
+  it("serves the public demo, keeps management private and records the visitor's country", async () => {
+    Object.assign(process.env, { DATABASE_URL: url, PUBLIC_DEMO: "true", PUBLIC_BASE_URL: "https://demo.example", WEB_ORIGIN: "https://demo.example", COOKIE_SECRET: config.cookieSecret });
+    const { default: handler } = await import("../src/vercel.js");
+    const demo = express().use((req, res) => { void handler(req, res); });
+    const made = await request(demo).post("/api/links").set("X-Forwarded-Host", "demo.example").set("X-Workspace-Request", "1").send({ originalUrl: "https://example.org" });
+    expect(made.status).toBe(201);
+    expect(made.body.shortUrl).toBe(`https://demo.example/r/${made.body.slug}`);
+    expect((await request(demo).get("/api/links").set("X-Forwarded-Host", "demo.example")).status).toBe(403);
+    expect((await request(demo).get(`/r/${made.body.slug}`).set("X-Forwarded-Host", "other.example")).status).toBe(403);
+    expect((await request(demo).get(`/r/${made.body.slug}`).set("X-Forwarded-Host", "demo.example").set("X-Vercel-IP-Country", "FR")).status).toBe(302);
+    await vi.waitFor(async () => expect((await db.redirectEvent.findFirst())?.country).toBe("FR"));
   });
 });

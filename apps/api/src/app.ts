@@ -22,7 +22,7 @@ import {
 interface Options {
   db: PrismaClient;
   config: Config;
-  countryLookup?: (ip: string) => string | Promise<string>;
+  countryLookup?: (ip: string, req: Request) => string | Promise<string>;
   webDirectory?: string;
 }
 const pageInput = z.object({
@@ -185,7 +185,7 @@ export function createApp({
       const task = (async () => {
         let country = "unknown";
         try {
-          const found = await countryLookup(ip);
+          const found = await countryLookup(ip, req);
           if (/^[A-Z]{2}$/.test(found)) country = found;
         } catch (error) {
           metrics.countryLookupErrors++;
